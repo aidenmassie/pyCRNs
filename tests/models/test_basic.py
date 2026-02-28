@@ -61,5 +61,49 @@ class TestInitializationExceptions():
         with pytest.raises(ValueError, match = 'Inequivalent lengths between species lists and reactants/products list'):
             ChemicalReactionNetwork(['a','b','c'], [[[1,1],[0,0,1]]])
 
+class TestSpeciesAddition():
+    def test_species_addition(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        a.addSpecies('d')
+        assert a.getSpecies() == ['a','b','c','d']
+        assert a.getReactions() == [[[1,1,0,0],[0,0,1,0]]]
+
+    def test_species_addition_sorting(self):
+        a = ChemicalReactionNetwork(['a','b','d'], [[[1,1,0],[0,0,1]]])
+        a.addSpecies('c')
+        assert a.getSpecies() == ['a','b','c','d']
+        assert a.getReactions() == [[[1,1,0,0],[0,0,0,1]]]
+    
+    def test_species_addition_exceptions(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        with pytest.raises(ValueError, match = 'Species is not of type str'):
+            a.addSpecies(12)
+        with pytest.raises(ValueError, match = 'Species is already in species set'):
+            a.addSpecies('a')
+
+class TestReactionAddition():
+    def test_reaction_addition(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        a.addReaction([[2,0,1],[4,3,1]])
+        assert a.getReactions() == [[[1,1,0],[0,0,1]],[[2,0,1],[4,3,1]]]
+
+    def test_reaction_addition_sorting(self):
+        a = ChemicalReactionNetwork(['a','b','d'], [[[1,1,0],[0,0,1]]])
+        a.addReaction([[0,1,1],[2,1,0]])
+        assert a.getReactions() == [[[0,1,1],[2,1,0]],[[1,1,0,],[0,0,1]]]
+    
+    def test_species_reaction_exceptions(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        with pytest.raises(ValueError, match = 'Reaction is not of type list'):
+            a.addReaction(5)
+        with pytest.raises(ValueError, match = 'Reaction does not fully consist of type list of list of ints'):
+            a.addReaction([[2,0,1],[4,3,'1']])
+        with pytest.raises(ValueError, match = 'Reaction is already in reaction set'):
+            a.addReaction([[1,1,0],[0,0,1]])
+        with pytest.raises(ValueError, match = 'Reaction does not contain exactly two lists'):
+            a.addReaction([[0,1,1],[2,1,0],[3,0,1]])
+        with pytest.raises(ValueError, match = 'Inequivalent lengths between species lists and reactants/products list'):
+            a.addReaction([[0,1,1,0],[2,1,0]])
+
 if __name__ == "__main__":
     pytest.main()
