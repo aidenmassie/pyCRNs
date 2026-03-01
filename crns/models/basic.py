@@ -3,33 +3,52 @@ class ChemicalReactionNetwork():
     def __init__(self, species=[], reactions=[]):
         # check if species list is actually list type
         if not type(species) is list:
-            raise ValueError('Species param is not of type list')
+            raise ValueError("Given species parameter '{}' is not of type list".format(species))
         # check if reactions list is actually list type
         if not type(reactions) is list:
-            raise ValueError('Reactions param is not of type list')
-        # check if all species in species list are actually chars
-        if not all(type(s) is str for s in species):
-            raise ValueError('Species list does not fully consist of type str')
-        # check if all reactions in reaction list are actually lists of ints
-        if not (
-            # is every entry in reactions a list?
-            all(type(r) is list for r in reactions) and
-            # is every list in reaction a list of lists?
-            all(type(r) is list for reaction in reactions for r in reaction) and
-            # is every list of list in reaction a list of list of ints?
-            all(type(s) is int for reaction in reactions for r in reaction for s in r)
-        ):
-            raise ValueError('Reaction list does not fully consist of type list of list of ints')
-        # check if all reactions contain exactly reactant and product lists
-        if not all(len(r) == 2 for r in reactions):
-            raise ValueError('Reaction does not contain exactly two lists')
-        # check if length of all reactants and products list is equal to length of species list
-        if not all(len(species) == len(r[0]) == len(r[1]) for r in reactions):
-            raise ValueError('Inequivalent lengths between species lists and reactants/products list')
+            raise ValueError("Given reactions parameter '{}' is not of type list".format(reactions))
+        # check if all species in species list are actually species
+        try:
+            for s in species:
+                self.isSpecies(s)
+        except ValueError as e:
+            raise ValueError('While initializing CRN: {}'.format(e))
+        # check if all reactions in reaction list are actually lists of list of ints
+        try:
+            for r in reactions:
+                self.isReaction(r, species)
+        except ValueError as e:
+            raise ValueError('While initializing CRN: {}'.format(e))
 
         self.species = species
         self.reactions = reactions
-    
+
+# checks if a given species follows the species format
+    def isSpecies(self, species):
+        # check if species is str
+        if not type(species) is str:
+            raise ValueError("'{}' is not of type str for a species".format(species)) 
+        return True
+
+    # checks if a given reaction follows the reaction format
+    def isReaction(self, reaction, species):
+        # check if reaction is actually list of list of ints
+        if not (
+            type(reaction) is list and
+            # is every list in reaction a list of lists?
+            all(type(r) is list for r in reaction) and
+            # is every list of list in reaction a list of list of ints?
+            all(type(s) is int for r in reaction for s in r)
+        ):
+            raise ValueError("'{}' is not of type list of list of ints for a reaction".format(reaction))
+        # check if all reactions contain exactly reactant and product lists
+        if not len(reaction) == 2:
+            raise ValueError('Reaction does not contain exactly two lists')
+        # check if length of all reactants and products list is equal to length of species list
+        if not len(species) == len(reaction[0]) == len(reaction[1]):
+            raise ValueError('Inequivalent lengths between species lists and reactants/products list')
+        return True
+
     # returns a basic CRN model's species list
     def getSpecies(self):
         return self.species
@@ -39,10 +58,12 @@ class ChemicalReactionNetwork():
         return self.reactions
 
     # adds a species to a basic CRN model's species list
-    def addSpecies(self,species):
-        # check if species is str
-        if not type(species) is str:
-            raise ValueError('Species is not of type str') 
+    def addSpecies(self, species):
+        # check if species is actually species
+        try:
+            self.isSpecies(species)
+        except ValueError as e:
+            raise ValueError('While adding species: {}'.format(e))
         # check if species is already in species set
         if species in self.species:
             raise ValueError('Species is already in species set')
@@ -56,27 +77,47 @@ class ChemicalReactionNetwork():
                 reaction[i].insert(idx,0)
 
     # adds a reaction to a basic CRN model's reaction list
-    def addReaction(self,reaction):
-        # check if reaction is list
-        if not type(reaction) is list:
-            raise ValueError('Reaction is not of type list') 
-        # check if all reactions in reaction list are actually lists of ints
-        if not (
-            # is every list in reaction a list of lists?
-            all(type(r) is list for r in reaction) and
-            # is every list of list in reaction a list of list of ints?
-            all(type(s) is int for r in reaction for s in r)
-        ):
-            raise ValueError('Reaction does not fully consist of type list of list of ints')
+    def addReaction(self, reaction):
+        # check if reaction is actually reaction
+        try:
+            self.isReaction(reaction, self.species)
+        except ValueError as e:
+            raise ValueError('While adding reaction: {}'.format(e))
         # check if reaction is already in reaction set
         if reaction in self.reactions:
             raise ValueError('Reaction is already in reaction set')
-        # check if all reactions contain exactly reactant and product lists
-        if not len(reaction) == 2:
-            raise ValueError('Reaction does not contain exactly two lists')
-        # check if length of all reactants and products list is equal to length of species list
-        if not len(reaction[0]) == len(reaction[1]):
-            raise ValueError('Inequivalent lengths between species lists and reactants/products list')
         
         self.reactions.append(reaction)
         self.reactions.sort()
+
+    # deletes a species from a basic CRN model's species list
+    def deleteSpecies(self, species):
+        # check if species is actually species
+        try:
+            self.isSpecies(species)
+        except ValueError as e:
+            raise ValueError('While deleting species: {}'.format(e))
+        # check if species is not in species set
+        if not species in self.species:
+            raise ValueError('Species is not in species set')
+        
+        idx = self.species.index(species)
+        self.species.pop(idx)
+
+        for reaction in self.reactions:
+            for i in range(2):
+                reaction[i].pop(idx)
+    
+    # deletes a reaction from a basic CRN model's reaction list
+    def deleteReaction(self, reaction):
+        # check if reaction is actually reaction
+        try:
+            self.isReaction(reaction, self.species)
+        except ValueError as e:
+            raise ValueError('While deleting reaction: {}'.format(e))
+        # check if reaction is not in reaction set
+        if not reaction in self.reactions:
+            raise ValueError('Reaction is not in reaction set')
+        
+        idx = self.reactions.index(reaction)
+        self.reactions.pop(idx)
