@@ -60,6 +60,14 @@ class TestInitializationExceptions():
             ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,1]]])
         with pytest.raises(ValueError, match = 'While initializing CRN: Inequivalent lengths between species lists and reactants/products list'):
             ChemicalReactionNetwork(['a','b','c'], [[[1,1],[0,0,1]]])
+    
+    def test_invalid_reaction_configuration(self):
+        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction contains a negative value'):
+            ChemicalReactionNetwork(['a','b','c'], [[[1,1,-1],[0,0,1]]])
+        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction contains a negative value'):
+            ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[-2,0,1]]])
+        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction contains a negative value'):
+            ChemicalReactionNetwork(['a','b','c'], [[[1,1,-1],[-2,0,1]]])
 
 class TestSpeciesAddition():
     def test_species_addition(self):
@@ -102,6 +110,8 @@ class TestReactionAddition():
             a.addReaction([[0,1,1],[2,1,0],[3,0,1]])
         with pytest.raises(ValueError, match = 'While adding reaction: Inequivalent lengths between species lists and reactants/products list'):
             a.addReaction([[0,1,1,0],[2,1,0]])
+        with pytest.raises(ValueError, match = 'While adding reaction: Reaction contains a negative value'):
+            a.addReaction([[1,1,-1],[0,0,1]])
         with pytest.raises(ValueError, match = 'Reaction is already in reaction set'):
             a.addReaction([[1,1,0],[0,0,1]])
 
@@ -135,8 +145,70 @@ class TestReactionDeletion():
             a.deleteReaction([[0,1,1],[2,1,0],[3,0,1]])
         with pytest.raises(ValueError, match = 'While deleting reaction: Inequivalent lengths between species lists and reactants/products list'):
             a.deleteReaction([[0,1,1,0],[2,1,0]])
+        with pytest.raises(ValueError, match = 'While deleting reaction: Reaction contains a negative value'):
+            a.deleteReaction([[1,1,-1],[0,0,1]])
         with pytest.raises(ValueError, match = 'Reaction is not in reaction set'):
             a.deleteReaction([[4,3,2],[5,3,6]])
+
+class TestIsReactionApplicable():
+    def test_applicable_reactions(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[1,1,0]) == True
+        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[5,6,1]) == True
+
+    def test_nonapplicable_reactions(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[0,0,0]) == False
+        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[100,0,5]) == False
+    
+    def test_reaction_applicability(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        with pytest.raises(ValueError, match = re.escape("'[3, 2, -1]' is not a valid configuration")):
+            assert a.isReactionApplicable([[1,1,0],[0,0,1]],[3,2,-1])
+    
+    def test_reaction_applicability_exceptions(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        with pytest.raises(ValueError, match = "While determining reaction applicability: '5' is not of type list of list of ints for a reaction"):
+            a.isReactionApplicable(5,[1,1,0])
+        with pytest.raises(ValueError, match = re.escape("While determining reaction applicability: '[[2, 0, 1], [4, 3, '1']]' is not of type list of list of ints for a reaction")):
+            a.isReactionApplicable([[2,0,1],[4,3,'1']],[1,1,0])
+        with pytest.raises(ValueError, match = 'While determining reaction applicability: Reaction does not contain exactly two lists'):
+            a.isReactionApplicable([[0,1,1],[2,1,0],[3,0,1]],[1,1,0])
+        with pytest.raises(ValueError, match = 'While determining reaction applicability: Inequivalent lengths between species lists and reactants/products list'):
+            a.isReactionApplicable([[0,1,1,0],[2,1,0]],[1,1,0])
+        with pytest.raises(ValueError, match = 'While determining reaction applicability: Reaction contains a negative value'):
+            a.isReactionApplicable([[1,1,-1],[0,0,1]],[1,1,0])
+        with pytest.raises(ValueError, match = 'Reaction is not in reaction set'):
+            a.isReactionApplicable([[4,3,2],[5,3,6]],[1,1,0])
+
+class TestReactionNotation():
+    def test_normal_reaction_notation(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]])
+        assert a.reactionNotation([[1,1,0],[0,0,1]]) == 'a + b -> c'
+        assert a.reactionNotation([[0,1,1],[2,1,0]]) == 'b + c -> 2a + b'
+
+    def test_autogenesis_reaction_notation(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[0,0,0],[2,1,0]]])
+        assert a.reactionNotation([[0,0,0],[2,1,0]]) == '0 -> 2a + b'
+
+    def test_void_reaction_notation(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,0]]])
+        assert a.reactionNotation([[1,1,0],[0,0,0]]) == 'a + b -> 0'
+    
+    def test_reaction_notation(self):
+        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
+        with pytest.raises(ValueError, match = "While writing reaction notation: '5' is not of type list of list of ints for a reaction"):
+            a.reactionNotation(5)
+        with pytest.raises(ValueError, match = re.escape("While writing reaction notation: '[[2, 0, 1], [4, 3, '1']]' is not of type list of list of ints for a reaction")):
+            a.reactionNotation([[2,0,1],[4,3,'1']])
+        with pytest.raises(ValueError, match = 'While writing reaction notation: Reaction does not contain exactly two lists'):
+            a.reactionNotation([[0,1,1],[2,1,0],[3,0,1]])
+        with pytest.raises(ValueError, match = 'While writing reaction notation: Inequivalent lengths between species lists and reactants/products list'):
+            a.reactionNotation([[0,1,1,0],[2,1,0]])
+        with pytest.raises(ValueError, match = 'While writing reaction notation: Reaction contains a negative value'):
+            a.reactionNotation([[1,1,-1],[0,0,1]])
+        with pytest.raises(ValueError, match = 'Reaction is not in reaction set'):
+            a.reactionNotation([[4,3,2],[5,3,6]])
 
 if __name__ == "__main__":
     pytest.main()

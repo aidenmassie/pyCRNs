@@ -47,6 +47,9 @@ class ChemicalReactionNetwork():
         # check if length of all reactants and products list is equal to length of species list
         if not len(species) == len(reaction[0]) == len(reaction[1]):
             raise ValueError('Inequivalent lengths between species lists and reactants/products list')
+        # check if all integers in both reactants and products list are non-negative
+        if not all(r >= 0 for r in reaction[0]) or not all(p >= 0 for p in reaction[1]):
+            raise ValueError('Reaction contains a negative value') 
         return True
 
     # returns a basic CRN model's species list
@@ -121,3 +124,54 @@ class ChemicalReactionNetwork():
         
         idx = self.reactions.index(reaction)
         self.reactions.pop(idx)
+
+    # checks if a given reaction of a basic CRN is applicable to a given configuration
+    def isReactionApplicable(self, reaction, configuration):
+        # check if reaction is actually reaction
+        try:
+            self.isReaction(reaction, self.species)
+        except ValueError as e:
+            raise ValueError('While determining reaction applicability: {}'.format(e))
+        # check if reaction is not in reaction set
+        if not reaction in self.reactions:
+            raise ValueError('Reaction is not in reaction set')
+
+        for idx, s in enumerate(configuration):
+            # check for (invalid) negative entries in config
+            if s < 0:
+                raise ValueError("'{}' is not a valid configuration".format(configuration))
+            # check if enough counts of reactant is present in config
+            if s < reaction[0][idx]:
+                return False
+
+        return True
+
+    # displays a reaction of a basic CRN model under chemical reaction notation
+    def reactionNotation(self, reaction):
+        # check if reaction is actually reaction
+        try:
+            self.isReaction(reaction, self.species)
+        except ValueError as e:
+            raise ValueError('While writing reaction notation: {}'.format(e))
+        # check if reaction is not in reaction set
+        if not reaction in self.reactions:
+            raise ValueError('Reaction is not in reaction set')
+
+        sets = []
+
+        for i in range(2):
+            first = True
+            set = '0'
+            for j, s in enumerate(reaction[i]):
+                if s > 0:
+                    if set == '0':
+                        set = ''
+                    set += '{}{}{}'.format('' if first else ' + ', '' if s == 1 else s, self.species[j])
+
+                    if first:
+                        first = not first 
+            sets.append(set)
+            
+
+        string = sets[0] + ' -> ' + sets[1]
+        return string
