@@ -100,7 +100,7 @@ class TestReactionAddition():
         a.addReaction([[0,1,1],[2,1,0]])
         assert a.getReactions() == [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]]
     
-    def test_species_reaction_exceptions(self):
+    def test_reaction_addition_exceptions(self):
         a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
         with pytest.raises(ValueError, match = "While adding reaction: '5' is not of type list of list of ints for a reaction"):
             a.addReaction(5)

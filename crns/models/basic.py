@@ -7,13 +7,13 @@ class ChemicalReactionNetwork():
         # check if reactions list is actually list type
         if not type(reactions) is list:
             raise ValueError("Given reactions parameter '{}' is not of type list".format(reactions))
-        # check if all species in species list are actually species
+        # check if all species in species list are actually of species format
         try:
             for s in species:
                 self.isSpecies(s)
         except ValueError as e:
             raise ValueError('While initializing CRN: {}'.format(e))
-        # check if all reactions in reaction list are actually lists of list of ints
+        # check if all reactions in reaction list are actually of reaction format
         try:
             for r in reactions:
                 self.isReaction(r, species)
@@ -23,7 +23,7 @@ class ChemicalReactionNetwork():
         self.species = species
         self.reactions = reactions
 
-# checks if a given species follows the species format
+    # checks if a given species follows the species format
     def isSpecies(self, species):
         # check if species is str
         if not type(species) is str:
@@ -171,7 +171,6 @@ class ChemicalReactionNetwork():
                     if first:
                         first = not first 
             sets.append(set)
-            
 
         string = sets[0] + ' -> ' + sets[1]
         return string
