@@ -33,6 +33,12 @@ class TestParameterizedInitialization():
         assert a.getSteps() == [[3,2,4]]
 
 class TestInitializationExceptions():
+    def test_incorrect_step_list_type(self):
+        with pytest.raises(ValueError, match = "Given steps parameter '12' is not of type list"):
+            StepChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]], 12)
+        with pytest.raises(ValueError, match = "Given steps parameter 'list' is not of type list"):
+            StepChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]], 'list')
+
     def test_incorrect_step_type(self):
         with pytest.raises(ValueError, match = "While initializing CRN: 'step' is not of type list of ints for a step"):
             StepChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]], ['step'])

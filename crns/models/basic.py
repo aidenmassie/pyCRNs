@@ -4,15 +4,15 @@ class ChemicalReactionNetwork():
         # check if species list is actually list type
         if not type(species) is list:
             raise ValueError("Given species parameter '{}' is not of type list".format(species))
-        # check if reactions list is actually list type
-        if not type(reactions) is list:
-            raise ValueError("Given reactions parameter '{}' is not of type list".format(reactions))
         # check if all species in species list are actually of species format
         try:
             for s in species:
                 self.isSpecies(s)
         except ValueError as e:
             raise ValueError('While initializing CRN: {}'.format(e))
+        # check if reactions list is actually list type
+        if not type(reactions) is list:
+            raise ValueError("Given reactions parameter '{}' is not of type list".format(reactions))
         # check if all reactions in reaction list are actually of reaction format
         try:
             for r in reactions:

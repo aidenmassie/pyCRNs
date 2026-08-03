@@ -19,14 +19,13 @@ class StepChemicalReactionNetwork(ChemicalReactionNetwork):
 
     # checks if a given step follows the step format
     def isStep(self, step, species):
-        # check if reaction is actually list of list of ints
+        # check if reaction is actually list of ints
         if not (
             type(step) is list and
             # is every entry in step an int?
             all(type(s) is int for s in step)
         ):
             raise ValueError("'{}' is not of type list of ints for a step".format(step))
-        # check if all reactions contain exactly reactant and product lists
         # check if length of step list is equal to length of species list
         if not len(species) == len(step):
             raise ValueError('Inequivalent lengths between species lists and step list')
