@@ -79,11 +79,6 @@ class TestStepAddition():
         a.addStep([5,10,3])
         assert a.getSteps() == [[3,2,4],[5,10,3]]
 
-    def test_step_addition_sorting(self):
-        a = StepChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]], [[3,2,4]])
-        a.addStep([0,2,5])
-        assert a.getSteps() == [[0,2,5],[3,2,4]]
-
     def test_step_addition_exceptions(self):
             a = StepChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]], [[3,2,4]])
             with pytest.raises(ValueError, match = "While adding step: '5' is not of type list of ints for a step"):

@@ -61,7 +61,22 @@ class StepChemicalReactionNetwork(ChemicalReactionNetwork):
             raise ValueError('Step is already in step set')
 
         self.steps.append(step)
-        self.steps.sort()
+
+# applys a given reaction, if appliciable, to a given configuration. if not, then the configuration moves to the next step if available.
+    def applyReaction(self, reaction, configuration):
+        # can we apply reaction in the first place?
+        try:
+            if self.isReactionApplicable(reaction,configuration):
+                # calculate the net change in species count from applying the reaction
+                species_change = [p - r for (r,p) in zip(reaction[0],reaction[1])]
+                # apply the change to the configuration
+                new_config = [c + s for (c,s) in zip(configuration, species_change)]
+
+                return new_config
+            else:
+                return configuration
+        except ValueError as e:
+            raise ValueError("While applying reaction: {}".format(e))
 
     # deletes a species from a step CRN model's species list
     def deleteSpecies(self, species):

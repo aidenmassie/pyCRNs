@@ -59,3 +59,20 @@ class TestInitializationExceptions():
     def test_missing_inhibitor_species(self):
         with pytest.raises(ValueError, match = re.escape("While initializing CRN: 'e' is not found in species list")):
             InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):['d','e']})
+
+class TestInhibitoryAddition():
+    def test_inhibitory_addition(self):
+        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]],{((1,1,0,0),(0,0,1,0)):['d']})
+        a.addInhibitor([[0,0,2,0],[0,0,0,3]],['a'])
+        assert a.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['d'],((0,0,2,0),(0,0,0,3)):['a']}
+
+    def test_inhibitory_addition_expansion(self):
+            a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]],{((1,1,0,0),(0,0,1,0)):['d']})
+            a.addInhibitor([[1,1,0,0],[0,0,1,0]],['c'])
+            assert a.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['c','d']}
+
+    def test_inhibitory_addition_exceptions(self):
+        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]],{((1,1,0,0),(0,0,1,0)):['d']})
+        with pytest.raises(ValueError, match = 'Inhibitor is already in inhibitor dict'):
+            a.addInhibitor([[1,1,0,0],[0,0,1,0]], ['d'])
+

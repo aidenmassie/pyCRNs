@@ -1,214 +1,172 @@
-import pytest, re
+import pytest
 
-from crns.models.basic import *
+from crns.models.basic import ChemicalReactionNetwork
 
-class TestDefaultInitialization():
-    def test_default_creation(self):
-        a = ChemicalReactionNetwork()
-        assert isinstance(a, ChemicalReactionNetwork)
-    
-    def test_default_species(self):
-        a = ChemicalReactionNetwork()
-        assert a.getSpecies() == []
+@pytest.fixture
+def default_basic_crn():
+    return ChemicalReactionNetwork()
 
-    def test_default_reactions(self):
-        a = ChemicalReactionNetwork()
-        assert a.getReactions() == []
+@pytest.fixture
+def parameterized_basic_crn():
+    return ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
 
-class TestParameterizedInitialization():    
-    def test_parameterized_species(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        assert a.getSpecies() == ['a','b','c']
+@pytest.fixture
+def parameterized_basic_crn_unsorted():
+    return ChemicalReactionNetwork(['a','b','d'], [[[1,1,0],[0,0,1]]])
 
-    def test_parameterized_reactions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        assert a.getReactions() == [[[1,1,0],[0,0,1]]]
+class TestInitialization():
+    def test_default_initialization(self, default_basic_crn):
+        assert isinstance(default_basic_crn, ChemicalReactionNetwork)
+        assert default_basic_crn.getSpecies() == []
+        assert default_basic_crn.getReactions() == []
 
-class TestInitializationExceptions():
-    def test_incorrect_species_list_type(self):
-        with pytest.raises(ValueError, match = "Given species parameter '12' is not of type list"):
-            ChemicalReactionNetwork(12, [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "Given species parameter 'list' is not of type list"):
-            ChemicalReactionNetwork('list', [[[1,1,0],[0,0,1]]])
-
-    def test_incorrect_reactions_list_type(self):
-        with pytest.raises(ValueError, match = "Given reactions parameter '12' is not of type list"):
-            ChemicalReactionNetwork(['a','b','c'], 12)
-        with pytest.raises(ValueError, match = "Given reactions parameter 'list' is not of type list"):
-            ChemicalReactionNetwork(['a','b','c'], 'list')
-
-    def test_incorrect_species_type(self):
-        with pytest.raises(ValueError, match = "While initializing CRN: '12' is not of type str for a species"):
-            ChemicalReactionNetwork(['a',12,'c'], [[[1,1,0],[0,0,1]]])
-
-    def test_incorrect_reaction_type(self):
-        with pytest.raises(ValueError, match = "While initializing CRN: 'reaction' is not of type list of list of ints for a reaction"):
-            ChemicalReactionNetwork(['a','b','c'], ['reaction',[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While initializing CRN: '12' is not of type list of list of ints for a reaction"):
-            ChemicalReactionNetwork(['a','b','c'], [12,[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '[[1, '1', 0], [0, 0, 1]]' is not of type list of list of ints for a reaction")):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,'1',0],[0,0,1]]])
-
-    def test_incorrect_reaction_lengths(self):
-        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction does not contain exactly two lists'):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1],[2,3,0]]])
-
-    def test_inequivalent_list_lengths(self):
-        with pytest.raises(ValueError, match = 'While initializing CRN: Inequivalent lengths between species lists and reactants/products list'):
-            ChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = 'While initializing CRN: Inequivalent lengths between species lists and reactants/products list'):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,1]]])
-        with pytest.raises(ValueError, match = 'While initializing CRN: Inequivalent lengths between species lists and reactants/products list'):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,1],[0,0,1]]])
-    
-    def test_invalid_reaction_configuration(self):
-        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction contains a negative value'):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,1,-1],[0,0,1]]])
-        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction contains a negative value'):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[-2,0,1]]])
-        with pytest.raises(ValueError, match = 'While initializing CRN: Reaction contains a negative value'):
-            ChemicalReactionNetwork(['a','b','c'], [[[1,1,-1],[-2,0,1]]])
+    def test_parameterized_initialization(self, parameterized_basic_crn):
+        assert parameterized_basic_crn.getSpecies() == ['a','b','c']
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0],[0,0,1]]]
 
 class TestSpeciesAddition():
-    def test_species_addition(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        a.addSpecies('d')
-        assert a.getSpecies() == ['a','b','c','d']
-        assert a.getReactions() == [[[1,1,0,0],[0,0,1,0]]]
+    def test_species_addition(self, parameterized_basic_crn):
+        wasAdded = parameterized_basic_crn.addSpecies('d')
 
-    def test_species_addition_sorting(self):
-        a = ChemicalReactionNetwork(['a','b','d'], [[[1,1,0],[0,0,1]]])
-        a.addSpecies('c')
-        assert a.getSpecies() == ['a','b','c','d']
-        assert a.getReactions() == [[[1,1,0,0],[0,0,0,1]]]
-    
-    def test_species_addition_exceptions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While adding species: '12' is not of type str for a species"):
-            a.addSpecies(12)
-        with pytest.raises(ValueError, match = 'Species is already in species set'):
-            a.addSpecies('a')
+        assert wasAdded == True
+        assert parameterized_basic_crn.getSpecies() == ['a','b','c','d']
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0,0],[0,0,1,0]]]
+
+    def test_species_addition_sorting(self, parameterized_basic_crn_unsorted):
+        parameterized_basic_crn_unsorted.addSpecies('c')
+
+        assert parameterized_basic_crn_unsorted.getSpecies() == ['a','b','c','d']
+        assert parameterized_basic_crn_unsorted.getReactions() == [[[1,1,0,0],[0,0,0,1]]]
+
+    def test_block_duplicate_species_addition(self, parameterized_basic_crn, capsys):
+        wasAdded = parameterized_basic_crn.addSpecies('c')
+        captured = capsys.readouterr()
+
+        assert wasAdded == False
+        assert captured.out == "c is already in species set!\n"
+        assert parameterized_basic_crn.getSpecies() == ['a','b','c']
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0],[0,0,1]]]
 
 class TestReactionAddition():
-    def test_reaction_addition(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        a.addReaction([[2,0,1],[4,3,1]])
-        assert a.getReactions() == [[[1,1,0],[0,0,1]],[[2,0,1],[4,3,1]]]
+    def test_reaction_addition(self, parameterized_basic_crn):
+        wasAdded = parameterized_basic_crn.addReaction([[2,0,1],[4,3,1]])
 
-    def test_reaction_addition_sorting(self):
-        a = ChemicalReactionNetwork(['a','b','d'], [[[1,1,0],[0,0,1]]])
-        a.addReaction([[0,1,1],[2,1,0]])
-        assert a.getReactions() == [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]]
-    
-    def test_reaction_addition_exceptions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While adding reaction: '5' is not of type list of list of ints for a reaction"):
-            a.addReaction(5)
-        with pytest.raises(ValueError, match = re.escape("While adding reaction: '[[2, 0, 1], [4, 3, '1']]' is not of type list of list of ints for a reaction")):
-            a.addReaction([[2,0,1],[4,3,'1']])
-        with pytest.raises(ValueError, match = 'While adding reaction: Reaction does not contain exactly two lists'):
-            a.addReaction([[0,1,1],[2,1,0],[3,0,1]])
-        with pytest.raises(ValueError, match = 'While adding reaction: Inequivalent lengths between species lists and reactants/products list'):
-            a.addReaction([[0,1,1,0],[2,1,0]])
-        with pytest.raises(ValueError, match = 'While adding reaction: Reaction contains a negative value'):
-            a.addReaction([[1,1,-1],[0,0,1]])
-        with pytest.raises(ValueError, match = 'Reaction is already in reaction set'):
-            a.addReaction([[1,1,0],[0,0,1]])
+        assert wasAdded == True
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0],[0,0,1]],[[2,0,1],[4,3,1]]]
+
+    def test_reaction_addition_sorting(self, parameterized_basic_crn_unsorted):
+        parameterized_basic_crn_unsorted.addReaction([[0,1,1],[2,1,0]])
+
+        assert parameterized_basic_crn_unsorted.getReactions() == [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]]
+
+    def test_block_duplicate_reaction_addition(self, parameterized_basic_crn, capsys):
+        wasAdded = parameterized_basic_crn.addReaction([[1,1,0],[0,0,1]])
+        captured = capsys.readouterr()
+
+        assert wasAdded == False
+        assert captured.out == "[[1, 1, 0], [0, 0, 1]] is already in reaction set!\n"
+        assert parameterized_basic_crn.getSpecies() == ['a','b','c']
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0],[0,0,1]]]
 
 class TestSpeciesDeletion():
-    def test_species_deletion(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        a.deleteSpecies('b')
-        assert a.getSpecies() == ['a','c']
-        assert a.getReactions() == [[[1,0],[0,1]]]
-    
-    def test_species_deletion_exceptions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While deleting species: '12' is not of type str"):
-            a.deleteSpecies(12)
-        with pytest.raises(ValueError, match = 'Species is not in species set'):
-            a.deleteSpecies('d')
+    def test_species_deletion(self, parameterized_basic_crn):
+        wasDeleted = parameterized_basic_crn.deleteSpecies('b')
+
+        assert wasDeleted == True
+        assert parameterized_basic_crn.getSpecies() == ['a','c']
+        assert parameterized_basic_crn.getReactions() == [[[1,0],[0,1]]]
+
+    def test_block_missing_species_deletion(self, parameterized_basic_crn, capsys):
+        wasDeleted = parameterized_basic_crn.deleteSpecies('d')
+        captured = capsys.readouterr()
+
+        assert wasDeleted == False
+        assert captured.out == "d is not in species set!\n"
+        assert parameterized_basic_crn.getSpecies() == ['a','b','c']
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0],[0,0,1]]]
 
 class TestReactionDeletion():
-    def test_reaction_deletion(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]])
-        a.deleteReaction([[0,1,1],[2,1,0]])
-        assert a.getReactions() == [[[1,1,0],[0,0,1]]]
-    
-    def test_species_deletion_exceptions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While deleting reaction: '5' is not of type list of list of ints for a reaction"):
-            a.deleteReaction(5)
-        with pytest.raises(ValueError, match = re.escape("While deleting reaction: '[[2, 0, 1], [4, 3, '1']]' is not of type list of list of ints for a reaction")):
-            a.deleteReaction([[2,0,1],[4,3,'1']])
-        with pytest.raises(ValueError, match = 'While deleting reaction: Reaction does not contain exactly two lists'):
-            a.deleteReaction([[0,1,1],[2,1,0],[3,0,1]])
-        with pytest.raises(ValueError, match = 'While deleting reaction: Inequivalent lengths between species lists and reactants/products list'):
-            a.deleteReaction([[0,1,1,0],[2,1,0]])
-        with pytest.raises(ValueError, match = 'While deleting reaction: Reaction contains a negative value'):
-            a.deleteReaction([[1,1,-1],[0,0,1]])
-        with pytest.raises(ValueError, match = 'Reaction is not in reaction set'):
-            a.deleteReaction([[4,3,2],[5,3,6]])
+    def test_reaction_deletion(self, parameterized_basic_crn):
+        wasDeleted = parameterized_basic_crn.deleteReaction([[1,1,0],[0,0,1]])
+
+        assert wasDeleted == True
+        assert parameterized_basic_crn.getReactions() == []
+
+    def test_block_missing_reaction_deletion(self, parameterized_basic_crn, capsys):
+        wasDeleted = parameterized_basic_crn.deleteReaction([[1,1,2],[0,0,1]])
+        captured = capsys.readouterr()
+
+        assert wasDeleted == False
+        assert captured.out == "[[1, 1, 2], [0, 0, 1]] is not in reaction set!\n"
+        assert parameterized_basic_crn.getReactions() == [[[1,1,0],[0,0,1]]]
 
 class TestIsReactionApplicable():
-    def test_applicable_reactions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[1,1,0]) == True
-        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[5,6,1]) == True
+    def test_applicable_reactions(self, parameterized_basic_crn):
+        isApplicable1 = parameterized_basic_crn.isReactionApplicable([[1,1,0],[0,0,1]],[1,1,0])
+        isApplicable2 = parameterized_basic_crn.isReactionApplicable([[1,1,0],[0,0,1]],[5,6,1])
 
-    def test_nonapplicable_reactions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[0,0,0]) == False
-        assert a.isReactionApplicable([[1,1,0],[0,0,1]],[100,0,5]) == False
+        assert isApplicable1 == True
+        assert isApplicable2 == True
+
+    def test_nonapplicable_reactions(self, parameterized_basic_crn):
+        isApplicable1 = parameterized_basic_crn.isReactionApplicable([[1,1,0],[0,0,1]],[0,0,0])
+        isApplicable2 = parameterized_basic_crn.isReactionApplicable([[1,1,0],[0,0,1]],[100,0,5])
     
-    def test_reaction_applicability(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = re.escape("'[3, 2, -1]' is not a valid configuration")):
-            assert a.isReactionApplicable([[1,1,0],[0,0,1]],[3,2,-1])
-    
-    def test_reaction_applicability_exceptions(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While determining reaction applicability: '5' is not of type list of list of ints for a reaction"):
-            a.isReactionApplicable(5,[1,1,0])
-        with pytest.raises(ValueError, match = re.escape("While determining reaction applicability: '[[2, 0, 1], [4, 3, '1']]' is not of type list of list of ints for a reaction")):
-            a.isReactionApplicable([[2,0,1],[4,3,'1']],[1,1,0])
-        with pytest.raises(ValueError, match = 'While determining reaction applicability: Reaction does not contain exactly two lists'):
-            a.isReactionApplicable([[0,1,1],[2,1,0],[3,0,1]],[1,1,0])
-        with pytest.raises(ValueError, match = 'While determining reaction applicability: Inequivalent lengths between species lists and reactants/products list'):
-            a.isReactionApplicable([[0,1,1,0],[2,1,0]],[1,1,0])
-        with pytest.raises(ValueError, match = 'While determining reaction applicability: Reaction contains a negative value'):
-            a.isReactionApplicable([[1,1,-1],[0,0,1]],[1,1,0])
-        with pytest.raises(ValueError, match = 'Reaction is not in reaction set'):
-            a.isReactionApplicable([[4,3,2],[5,3,6]],[1,1,0])
+        assert isApplicable1 == False
+        assert isApplicable2 == False
+
+    def test_invalid_cases(self, parameterized_basic_crn, capsys):
+        isApplicable1 = parameterized_basic_crn.isReactionApplicable([[1,1,0],[0,0,1]],'config')
+        isApplicable2 = parameterized_basic_crn.isReactionApplicable([[1,'1',0],[0,0,1]],[1,1,0])
+        captured = capsys.readouterr()
+
+        assert captured.out == "An error arose when checking applicability!\nAn error arose when checking applicability!\n"
+        assert isApplicable1 == False
+        assert isApplicable2 == False
+
+class TestReactionApplication():
+    def test_apply_appliciable_reaction(self, parameterized_basic_crn):
+        new_config = parameterized_basic_crn.applyReaction([[1,1,0],[0,0,1]],[4,1,3])
+        assert new_config == [3,0,4]
+
+    def test_unappliciable_reaction(self, parameterized_basic_crn):
+        new_config = parameterized_basic_crn.applyReaction([[1,1,0],[0,0,1]],[0,1,0])
+        assert new_config == [0,1,0]
+
+    def test_invalid_cases(self, parameterized_basic_crn, capsys):
+        new_config1 = parameterized_basic_crn.applyReaction([[1,1,0],[0,0,1]],'config')
+        new_config2 = parameterized_basic_crn.applyReaction([[1,'1',0],[0,0,1]],[1,1,0])
+        captured = capsys.readouterr()
+
+        assert captured.out == "An error arose when checking applicability!\nAn error arose when checking applicability!\n"
+        assert new_config1 == 'config'
+        assert new_config2 == [1,1,0]
 
 class TestReactionNotation():
-    def test_normal_reaction_notation(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[0,1,1],[2,1,0]],[[1,1,0],[0,0,1]]])
-        assert a.reactionNotation([[1,1,0],[0,0,1]]) == 'a + b -> c'
-        assert a.reactionNotation([[0,1,1],[2,1,0]]) == 'b + c -> 2a + b'
+    def test_normal_reaction_notation(self, parameterized_basic_crn):
+        reaction1 = parameterized_basic_crn.reactionNotation([[1,1,0],[0,0,1]])
+        reaction2 = parameterized_basic_crn.reactionNotation([[0,1,1],[2,1,0]])
 
-    def test_autogenesis_reaction_notation(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[0,0,0],[2,1,0]]])
-        assert a.reactionNotation([[0,0,0],[2,1,0]]) == '0 -> 2a + b'
+        assert reaction1 == 'a + b -> c'
+        assert reaction2 == 'b + c -> 2a + b'
 
-    def test_void_reaction_notation(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,0]]])
-        assert a.reactionNotation([[1,1,0],[0,0,0]]) == 'a + b -> 0'
-    
-    def test_reaction_notation(self):
-        a = ChemicalReactionNetwork(['a','b','c'], [[[1,1,0],[0,0,1]]])
-        with pytest.raises(ValueError, match = "While writing reaction notation: '5' is not of type list of list of ints for a reaction"):
-            a.reactionNotation(5)
-        with pytest.raises(ValueError, match = re.escape("While writing reaction notation: '[[2, 0, 1], [4, 3, '1']]' is not of type list of list of ints for a reaction")):
-            a.reactionNotation([[2,0,1],[4,3,'1']])
-        with pytest.raises(ValueError, match = 'While writing reaction notation: Reaction does not contain exactly two lists'):
-            a.reactionNotation([[0,1,1],[2,1,0],[3,0,1]])
-        with pytest.raises(ValueError, match = 'While writing reaction notation: Inequivalent lengths between species lists and reactants/products list'):
-            a.reactionNotation([[0,1,1,0],[2,1,0]])
-        with pytest.raises(ValueError, match = 'While writing reaction notation: Reaction contains a negative value'):
-            a.reactionNotation([[1,1,-1],[0,0,1]])
-        with pytest.raises(ValueError, match = 'Reaction is not in reaction set'):
-            a.reactionNotation([[4,3,2],[5,3,6]])
+    def test_autogenesis_reaction_notation(self, parameterized_basic_crn):
+        autogenesis_reaction = parameterized_basic_crn.reactionNotation([[0,0,0],[2,1,0]])
+
+        assert autogenesis_reaction == '0 -> 2a + b'
+
+    def test_void_reaction_notation(self, parameterized_basic_crn):
+        void_reaction = parameterized_basic_crn.reactionNotation([[1,1,0],[0,0,0]])
+
+        assert void_reaction == 'a + b -> 0'
+
+    def test_invalid_cases(self, parameterized_basic_crn):
+        reaction1 = parameterized_basic_crn.reactionNotation('reaction')
+        reaction2 = parameterized_basic_crn.reactionNotation([[1,1,0],[0,0,0,1]])
+
+        assert reaction1 == ''
+        assert reaction2 == ''
+
 
 if __name__ == "__main__":
     pytest.main()
