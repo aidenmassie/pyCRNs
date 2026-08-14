@@ -136,11 +136,13 @@ class TestReactionApplication():
     def test_invalid_cases(self, parameterized_basic_crn, capsys):
         new_config1 = parameterized_basic_crn.applyReaction([[1,1,0],[0,0,1]],'config')
         new_config2 = parameterized_basic_crn.applyReaction([[1,'1',0],[0,0,1]],[1,1,0])
+        new_config3 = parameterized_basic_crn.applyReaction(12,100)
         captured = capsys.readouterr()
 
-        assert captured.out == "An error arose when checking applicability!\nAn error arose when checking applicability!\n"
+        assert captured.out == "An error arose when checking applicability!\nAn error arose when checking applicability!\nAn error arose when checking applicability!\n"
         assert new_config1 == 'config'
         assert new_config2 == [1,1,0]
+        assert new_config3 == 100
 
 class TestReactionNotation():
     def test_normal_reaction_notation(self, parameterized_basic_crn):
@@ -160,13 +162,14 @@ class TestReactionNotation():
 
         assert void_reaction == 'a + b -> 0'
 
-    def test_invalid_cases(self, parameterized_basic_crn):
+    def test_invalid_cases(self, parameterized_basic_crn, capsys):
         reaction1 = parameterized_basic_crn.reactionNotation('reaction')
         reaction2 = parameterized_basic_crn.reactionNotation([[1,1,0],[0,0,0,1]])
+        captured = capsys.readouterr()
 
+        assert captured.out == "An error arose when writing reaction notation!\nAn error arose when writing reaction notation!\n"
         assert reaction1 == ''
         assert reaction2 == ''
-
 
 if __name__ == "__main__":
     pytest.main()

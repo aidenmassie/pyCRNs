@@ -1,54 +1,54 @@
-from .basic import *
+# The parallel CRN classes file
+
+from .basic import ChemicalReactionNetwork
 
 # Since the difference in the parallel models really only extends to how they apply reactions, I feel it's fair game to include all of them in one file.
 
 class SingleInstructionParallelChemicalReactionNetwork(ChemicalReactionNetwork):
-    # initializes a SI parallel CRN model
-    def __init__(self, species=[], reactions=[]):
-        # initialize species and reactions from basic model constructor
-        super().__init__(species,reactions)
+    '''
+    A class representing the single-instructiom parallel CRN model.
+    
+    Attributes:
+        species (list[str]) : The species list.
+        reactions (list[list[list[int]]]) : The reaction list.
+    '''
 
-    # checks if a given reaction set of a SI parallel CRN is applicable under SI parallel dynamics to a given configuration
     def isReactionApplicable(self, reactions, configuration):
-        # check if reactions list is actually list type
-        if not type(reactions) is list:
-            raise ValueError("Given reactions parameter '{}' is not of type list".format(reactions))
-        # check if all reactions in reaction list are actually of reaction format
-        try:
-            for r in reactions:
-                self.isReaction(r, self.species)
-        except ValueError as e:
-            raise ValueError('While determining reaction applicability: {}'.format(e))
+        '''
+        Checks if a reaction can be applied to a configuration over a basic CRN instance.
+
+        Parameters:
+            reaction (list[list[list[int]]]) : The SI-parallel reaction set to check for application.
+            configuration (list[int]) : The configuration.
+
+        Returns:
+            bool : If the reaction can be applied to the configuration.
+        '''
+
         # check if reactions parameter is empty
         if not reactions:
-            raise ValueError('Reactions param is empty')
+            return False
         # check if reactions parameter does not contain the same reaction for all entries
         if not all(r == reactions[0] for r in reactions):
-            raise ValueError('Reactions param does not consist of the same reactions')
-
-        reaction_copy = reactions[0].copy()
-        reactions_copy = reactions.copy()
-
-        while reactions_copy:
-            if not super().isReactionApplicable(reaction_copy, configuration):
-                return False
-            parallel_application = [p - r for r,p in zip(reaction_copy[0], reaction_copy[1])]
-            configuration = [c + a for c,a in zip(configuration, parallel_application)]
-            reactions_copy.pop()
-
-        if super().isReactionApplicable(reaction_copy, configuration):
             return False
 
-        return True
+        try:
+            net_reaction = reactions[0].copy()
 
-class MultipleInstructionParallelChemicalReactionNetwork(ChemicalReactionNetwork):
-    # initializes a MI parallel CRN model
-    def __init__(self, species=[], reactions=[]):
-        # initialize species and reactions from basic model constructor
-        super().__init__(species,reactions)
+            for i, r in enumerate(net_reaction):
+                for j, s in enumerate(r):
+                    net_reaction[i][j] *= len(reactions)
 
-class UniqueInstructionParallelChemicalReactionNetwork(ChemicalReactionNetwork):
-    # initializes a UI parallel CRN model
-    def __init__(self, species=[], reactions=[]):
-        # initialize species and reactions from basic model constructor
-        super().__init__(species,reactions)
+            for idx, s in enumerate(configuration):
+                if s < net_reaction[0][idx]:
+                    return False
+    
+            parallel_application = [p - r for r,p in zip(reactions[0][0], reactions[0][1])]
+            configuration = [c + a for c,a in zip(configuration, parallel_application)]
+
+            if super().isReactionApplicable(reactions[0], configuration):
+                return False
+
+            return True
+        except:
+            return False

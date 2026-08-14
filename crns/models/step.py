@@ -1,90 +1,197 @@
-from .basic import *
+# The step CRN class file
+
+from .basic import ChemicalReactionNetwork
 
 class StepChemicalReactionNetwork(ChemicalReactionNetwork):
-    # initializes a step CRN model
+    '''
+    A class representing the step CRN model.
+    
+    Attributes:
+        species (list[str]) : The species list.
+        reactions (list[list[list[int]]]) : The reaction list.
+        steps (list[list[int]]) : The step list
+    '''
+
     def __init__(self, species=[], reactions=[], steps=[]):
-        # initialize species and reactions from basic model constructor
+        '''
+        Initializes a new step CRN instance.
+
+        Parameters:
+            species (list[str]) : The species list.
+            reactions (list[list[list[int]]]) : The reaction list.
+            steps (list[list[int]]) : The step list.
+
+        Returns:
+            None :
+        '''
+
+        # initialize species and reactions from basic CRN constructor
         super().__init__(species,reactions)
 
-        # check if steps list is actually list type
-        if not type(steps) is list:
-            raise ValueError("Given steps parameter '{}' is not of type list".format(steps))
-        # check if all steps in step list are actually of step format
-        try:
-            for s in steps:
-                self.isStep(s, species)
-        except ValueError as e:
-            raise ValueError('While initializing CRN: {}'.format(e))
         self.steps = steps
 
-    # checks if a given step follows the step format
-    def isStep(self, step, species):
-        # check if reaction is actually list of ints
-        if not (
-            type(step) is list and
-            # is every entry in step an int?
-            all(type(s) is int for s in step)
-        ):
-            raise ValueError("'{}' is not of type list of ints for a step".format(step))
-        # check if length of step list is equal to length of species list
-        if not len(species) == len(step):
-            raise ValueError('Inequivalent lengths between species lists and step list')
-        # check if all integers in both reactants and products list are non-negative
-        if not all(s >= 0 for s in step):
-            raise ValueError('Step contains a negative value') 
-        return True
-
-    # returns a step CRN model's step list
     def getSteps(self):
+        '''
+        Returns the step list of a step CRN instance.
+
+        Returns:
+            list[list[int]] : The steps list.
+        '''
+
         return self.steps
 
-    # adds a species to a step CRN model's species list
+    # we need to override addSpecies to handle changing steps from species addition
     def addSpecies(self, species):
-        super().addSpecies(species)
+        '''
+        Adds a new species to the species list of a basic CRN instance.
 
-        self.species.append(species)
-        self.species.sort()
-        idx = self.species.index(species)
+        Parameters:
+            species (str) : The new species to be added.
 
-        for step in self.steps:
-            step.insert(idx,0)
+        Returns:
+            bool : If the species was successfully added.
+        '''
 
-    # adds a step to a step CRN model's step list
-    def addStep(self,step):
-        # check if step is actually step
-        try:
-            self.isStep(step, self.species)
-        except ValueError as e:
-            raise ValueError('While adding step: {}'.format(e))
-        # check if step is already in step set
-        if step in self.steps:
-            raise ValueError('Step is already in step set')
+        # convert species parameter to string as safe-checking measure
+        species = str(species)
 
+        # call overridden addSpecies first
+        wasAdded = super().addSpecies(species)
+
+        if wasAdded:
+            idx = self.species.index(species)
+
+            # add index for new species to all steps
+            for step in self.steps:
+                step.insert(idx,0)
+
+            return True
+        return False
+
+    def addStep(self, step):
+        '''
+        Adds a step to the step list of a step CRN instance.
+
+        Parameters:
+            step (list[int]) : The step to be added.
+
+        Returns:
+            bool : If the step was successfully added.
+        '''
+
+        # in the step list, we don't need to worry about duplicates or order, so no duplicate checking or sorting here.
+
+        # add step to step set
         self.steps.append(step)
 
-# applys a given reaction, if appliciable, to a given configuration. if not, then the configuration moves to the next step if available.
-    def applyReaction(self, reaction, configuration):
-        # can we apply reaction in the first place?
-        try:
-            if self.isReactionApplicable(reaction,configuration):
-                # calculate the net change in species count from applying the reaction
-                species_change = [p - r for (r,p) in zip(reaction[0],reaction[1])]
-                # apply the change to the configuration
-                new_config = [c + s for (c,s) in zip(configuration, species_change)]
+        return True
 
-                return new_config
-            else:
-                return configuration
-        except ValueError as e:
-            raise ValueError("While applying reaction: {}".format(e))
-
-    # deletes a species from a step CRN model's species list
+    # again, we need to override deleteSpecies to change steps
     def deleteSpecies(self, species):
+        '''
+        Deletes an existing species from the species list of a step CRN instance.
+
+        Parameters:
+            species (str) : The species to be deleted.
+
+        Returns:
+            bool : If the species was successfully deleted.
+        '''
+
+        # convert species parameter to string as safe-checking measure
+        species = str(species)
         species_copy = self.species.copy()
 
-        super().deleteSpecies(species)
+        wasDeleted = super().deleteSpecies(species)
 
-        idx = species_copy.index(species)
+        if wasDeleted:
+            idx = species_copy.index(species)
 
-        for step in self.steps:
-            step.pop(idx)
+            for step in self.steps:
+                step.pop(idx)
+            return True
+        return False
+
+    def deleteStep(self, step, index=0):
+        '''
+        Deletes an existing step from the step list of a step CRN instance.
+
+        Parameters:
+            step (list[int]) : The step to be deleted.
+            index (int) : (Optional) The index for the step. Used for cases where there exists multiple instances of the step in the step list.
+
+        Returns:
+            bool : If the step was successfully deleted.
+        '''
+
+        # if step is already in step set, halt deletion immediately
+        if not step in self.steps:
+            print('{} is not in step set!'.format(step))
+            return False
+
+        # count the number of instances step appears in step list
+        count = self.steps.count(step)
+
+        # if more than one instance appears...
+        if count > 1:
+            if index >= 0 and index < len(self.steps):
+                if self.steps[index] == step:
+                    self.steps.pop(index)
+                else:
+                    print('{} is not found at index {} in step set!'.format(step,index))
+                    return False
+            else:
+                print('Index {} is out of range of step set!'.format(index))
+                return False
+        else:
+            # remove step from step set
+            idx = self.steps.index(step)
+            self.steps.pop(idx)
+
+        return True
+
+    def applyReaction(self, reaction, configuration):
+        '''
+        Applies a reacton to a configuration over a basic CRN instance.
+
+        Parameters:
+            reaction (list[list[int]]) : The reaction to apply.
+            configuration (list[int]) : The configuration.
+
+        Returns:
+            bool : If the reaction was applied to the configuration.
+        '''
+
+        # here, we can just use the overriden applyReaction
+        return super().applyReaction(reaction,configuration[0])
+
+    def changeStep(self, configuration):
+        '''
+        Applies a step change to a configuration over a basic CRN instance.
+
+        Parameters:
+            configuration (list[int]) : The configuration.
+
+        Returns:
+            bool : If the step change was applied to the configuration.
+        '''
+
+        try:
+            # we can first check if the step count in the configuration is out-of-range
+            if configuration[1] < 0 or configuration[1] >= len(self.steps):
+                print('Step index {} is out of range of step set!'.format(configuration[1]))
+                return configuration
+
+            # then check if no reaction can be applied to the configuration
+            for reaction in self.reactions:
+                if self.isReactionApplicable(reaction, configuration[0]):
+                    return configuration
+
+            # apply current step species to configuration
+            new_config = [c + s for (c,s) in zip(configuration[0], self.steps[configuration[1]])]
+
+            # return the new configuration as well as an incremented step index
+            return [new_config,configuration[1]+1]
+        except:
+            print('An error arose when applying step change!')
+            return configuration

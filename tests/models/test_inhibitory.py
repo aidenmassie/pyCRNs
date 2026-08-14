@@ -1,78 +1,77 @@
-import pytest, re
+import pytest
 
-from crns.models.inhibitory import *
+from crns.models.inhibitory import InhibitoryChemicalReactionNetwork
 
-class TestDefaultInitialization():
-    def test_default_creation(self):
-        a = InhibitoryChemicalReactionNetwork()
-        assert isinstance(a, InhibitoryChemicalReactionNetwork)
-    
-    def test_default_species(self):
-        a = InhibitoryChemicalReactionNetwork()
-        assert a.getSpecies() == []
+@pytest.fixture
+def default_inhibitory_crn():
+    return InhibitoryChemicalReactionNetwork()
 
-    def test_default_reactions(self):
-        a = InhibitoryChemicalReactionNetwork()
-        assert a.getReactions() == []
-    
-    def test_default_inhibitors(self):
-        a = InhibitoryChemicalReactionNetwork()
-        assert a.getInhibitors() == {}
+@pytest.fixture
+def parameterized_inhibitory_crn():
+    return InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]], {((1,1,0,0),(0,0,1,0)):['d']})
 
-class TestParameterizedInitialization():    
-    def test_parameterized_species(self):
-        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):['d']})
-        assert a.getSpecies() == ['a','b','c','d']
+@pytest.fixture
+def parameterized_many_inhibitory_crn():
+    return InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]], {((1,1,0,0),(0,0,1,0)):['d']})
 
-    def test_parameterized_reactions(self):
-        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):['d']})
-        assert a.getReactions() == [[[1,1,0,0],[0,0,1,0]]]
+class TestInitialization():
+    def test_default_initialization(self, default_inhibitory_crn):
+        assert default_inhibitory_crn.getSpecies() == []
+        assert default_inhibitory_crn.getReactions() == []
+        assert default_inhibitory_crn.getInhibitors() == {}
 
-    def test_parameterized_inhibitors(self):
-        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):['d']})
-        assert a.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['d']}
+    def test_parameterized_initialization(self, parameterized_inhibitory_crn):
+        assert parameterized_inhibitory_crn.getSpecies() == ['a','b','c','d']
+        assert parameterized_inhibitory_crn.getReactions() == [[[1,1,0,0],[0,0,1,0]]]
+        assert parameterized_inhibitory_crn.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['d']}
 
-class TestInitializationExceptions():
-    def test_incorrect_step_list_type(self):
-        with pytest.raises(ValueError, match = "Given inhibitors parameter '12' is not of type dictionary"):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]], 12)
-        with pytest.raises(ValueError, match = "Given inhibitors parameter 'dict' is not of type dictionary"):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]], 'dict')
+class TestSpeciesAddition():
+    def test_species_addition_changes_inhibitor(self, parameterized_inhibitory_crn):
+        wasAdded = parameterized_inhibitory_crn.addSpecies('e')
 
-    def test_incorrect_inhibitor_type(self):
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: 'reaction:['d']' is not of type dict with tuple of tuples of ints for keys and list of species for values")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{'reaction':['d']})
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '12:['d']' is not of type dict with tuple of tuples of ints for keys and list of species for values")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{12:['d']})
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '((1, '1', 0, 0), (0, 0, 1, 0)):['d']' is not of type dict with tuple of tuples of ints for keys and list of species for values")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,'1',0,0),(0,0,1,0)):['d']})
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '((1, 1, 0, 0), (0, 0, 1, 0)):inhibitors' is not of type dict with tuple of tuples of ints for keys and list of species for values")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):'inhibitors'})
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '((1, 1, 0, 0), (0, 0, 1, 0)):12' is not of type dict with tuple of tuples of ints for keys and list of species for values")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):12})
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '((1, 1, 0, 0), (0, 0, 1, 0)):['d', 12]' is not of type dict with tuple of tuples of ints for keys and list of species for values")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):['d',12]})
+        assert wasAdded == True
+        assert parameterized_inhibitory_crn.getSpecies() == ['a','b','c','d','e']
+        assert parameterized_inhibitory_crn.getReactions() == [[[1,1,0,0,0],[0,0,1,0,0]]]
+        assert parameterized_inhibitory_crn.getInhibitors() == {((1,1,0,0,0),(0,0,1,0,0)):['d']}
 
-    def test_missing_inhibited_reaction(self):
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: '[[2, 1, 0, 0], [0, 0, 1, 0]]' is not found in reaction list")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((2,1,0,0),(0,0,1,0)):['d']})
-    def test_missing_inhibitor_species(self):
-        with pytest.raises(ValueError, match = re.escape("While initializing CRN: 'e' is not found in species list")):
-            InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]]],{((1,1,0,0),(0,0,1,0)):['d','e']})
+class TestInhibitorAddition():
+    def test_inhibitor_addition(self, parameterized_many_inhibitory_crn):
+        wasAdded = parameterized_many_inhibitory_crn.addInhibitor([[0,0,2,0],[0,0,0,3]],['a'])
 
-class TestInhibitoryAddition():
-    def test_inhibitory_addition(self):
-        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]],{((1,1,0,0),(0,0,1,0)):['d']})
-        a.addInhibitor([[0,0,2,0],[0,0,0,3]],['a'])
-        assert a.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['d'],((0,0,2,0),(0,0,0,3)):['a']}
+        assert wasAdded == True
+        assert parameterized_many_inhibitory_crn.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['d'],((0,0,2,0),(0,0,0,3)):['a']}
 
-    def test_inhibitory_addition_expansion(self):
-            a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]],{((1,1,0,0),(0,0,1,0)):['d']})
-            a.addInhibitor([[1,1,0,0],[0,0,1,0]],['c'])
-            assert a.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['c','d']}
+    def test_inhibitor_addition_expansion(self, parameterized_many_inhibitory_crn):
+        wasAdded = parameterized_many_inhibitory_crn.addInhibitor([[1,1,0,0],[0,0,1,0]],['c'])
 
-    def test_inhibitory_addition_exceptions(self):
-        a = InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]],{((1,1,0,0),(0,0,1,0)):['d']})
-        with pytest.raises(ValueError, match = 'Inhibitor is already in inhibitor dict'):
-            a.addInhibitor([[1,1,0,0],[0,0,1,0]], ['d'])
+        assert wasAdded == True
+        assert parameterized_many_inhibitory_crn.getInhibitors() == {((1,1,0,0),(0,0,1,0)):['c','d']}
 
+class TestSpeciesDeletion():
+    def test_species_deletion_changes_inhibitor(self, parameterized_inhibitory_crn):
+        wasDeleted = parameterized_inhibitory_crn.deleteSpecies('b')
+
+        assert wasDeleted == True
+        assert parameterized_inhibitory_crn.getSpecies() == ['a','c','d']
+        assert parameterized_inhibitory_crn.getReactions() == [[[1,0,0],[0,1,0]]]
+        assert parameterized_inhibitory_crn.getInhibitors() == {((1,0,0),(0,1,0)):['d']}
+
+    def test_species_deletion_removes_inhibitor(self, parameterized_inhibitory_crn):
+        wasDeleted = parameterized_inhibitory_crn.deleteSpecies('d')
+
+        assert wasDeleted == True
+        assert parameterized_inhibitory_crn.getSpecies() == ['a','b','c']
+        assert parameterized_inhibitory_crn.getReactions() == [[[1,1,0],[0,0,1]]]
+        assert parameterized_inhibitory_crn.getInhibitors() == {}
+
+class TestreactionsDeletion():
+    def test_reaction_deletion_removes_inhibitor(self, parameterized_inhibitory_crn):
+        wasDeleted = parameterized_inhibitory_crn.deleteReaction([[1,1,0,0],[0,0,1,0]])
+
+        assert wasDeleted == True
+        assert parameterized_inhibitory_crn.getSpecies() == ['a','b','c','d']
+        assert parameterized_inhibitory_crn.getReactions() == []
+        assert parameterized_inhibitory_crn.getInhibitors() == {}
+
+if __name__ == "__main__":
+    pytest.main()

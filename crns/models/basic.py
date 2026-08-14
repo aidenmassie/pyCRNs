@@ -1,32 +1,61 @@
-# A class for creating basic Chemical Reaction Network (CRN) objects.
+# The basic CRN class file
 
 class ChemicalReactionNetwork():
-    # Initializes a basic CRN model
+    '''
+    A class representing the basic CRN model.
+    
+    Attributes:
+        species (list[str]) : The species list.
+        reactions (list[list[list[int]]]) : The reaction list.
+    '''
+
     def __init__(self, species = [], reactions = []):
-        """Creates a new CRN instance.
+        '''
+        Initializes a new basic CRN instance.
 
-        Keyword arguments:
-        species -- the species list of the CRN (e.g. ['A', 'B', 'C'])
-        reactions -- the reaction list of the CRN (e.g. [[1, 1, 0], [0, 0, 1]])
-        """
+        Parameters:
+            species (list[str]) : The species list.
+            reactions (list[list[list[int]]]) : The reaction list.
 
+        Returns:
+            None :
+        '''
+
+        # convert all of species list to string as safe-checking measure
         self.species = [ str(s) for s in species]
         self.reactions = reactions
 
     def getSpecies(self):
-        """Returns the species list of a CRN instance."""
+        '''
+        Returns the species list of a basic CRN instance.
+
+        Returns:
+            list[str] : The species list.
+        '''
+
         return self.species
 
     def getReactions(self):
-        """Returns the reaction list of a CRN instance."""
+        '''
+        Returns the reaction list of a basic CRN instance.
+
+        Returns:
+            list[list[int]] : The reaction list.
+        '''
+
         return self.reactions
 
-    def addSpecies(self, species) -> bool:
-        """Adds a new species to a CRN instance's species list. Returns if the species addition was successful.
+    def addSpecies(self, species):
+        '''
+        Adds a new species to the species list of a basic CRN instance.
 
-        Keyword arguments:
-        species -- the new species to be added
-        """
+        Parameters:
+            species (str) : The new species to be added.
+
+        Returns:
+            bool : If the species was successfully added.
+        '''
+
         # convert species parameter to string as safe-checking measure
         species = str(species)
 
@@ -47,12 +76,17 @@ class ChemicalReactionNetwork():
 
         return True
 
-    def addReaction(self, reaction) -> bool:
-        """Adds a new reaction to a CRN instance's reaction list. Returns if the reaction addition was successful.
+    def addReaction(self, reaction):
+        '''
+        Adds a new reaction to the reaction list of a basic CRN instance.
 
-        Keyword arguments:
-        reaction -- the new reaction to be added
-        """
+        Parameters:
+            reaction (list[list[int]]) : The new reaction to be added.
+
+        Returns:
+            bool : If the reaction was successfully added.
+        '''
+
         # if reaction is already in reaction set, halt addition immediately
         if reaction in self.reactions:
             print('{} is already in reaction set!'.format(reaction))
@@ -65,55 +99,68 @@ class ChemicalReactionNetwork():
         return True
 
     def deleteSpecies(self, species):
-        """Deletes a species from a CRN instace's species list. Returns if the species deletion was successful.
+        '''
+        Deletes an existing species from the species list of a basic CRN instance.
 
-        Keyword arguments:
-        species -- the species to be deleted
-        """
+        Parameters:
+            species (str) : The species to be deleted.
+
+        Returns:
+            bool : If the species was successfully deleted.
+        '''
+
         # convert species parameter to string as safe-checking measure
         species = str(species)
 
-        try:
-            # Remove species from species set
-            idx = self.species.index(species)
-            self.species.pop(idx)
-
-            # Remove species from all reactions
-            for reaction in self.reactions:
-                for i in range(2):
-                    reaction[i].pop(idx)
-
-            return True
-        except:
-            # if we get error in deletion process, handle it here
+        # if species is already in species set, halt deletion immediately
+        if not species in self.species:
             print('{} is not in species set!'.format(species))
             return False
+
+        # Remove species from species set
+        idx = self.species.index(species)
+        self.species.pop(idx)
+
+        # Remove species from all reactions
+        for reaction in self.reactions:
+            for i in range(2):
+                reaction[i].pop(idx)
+
+        return True
     
     def deleteReaction(self, reaction):
-        """Deletes a reaction from a CRN object's reaction list. Returns if the reaction deletion was successful.
+        '''
+        Deletes an existing reaction from the reaction list of a basic CRN instance.
 
-        Keyword arguments:
-        reaction -- the reaction to be deleted
-        """
+        Parameters:
+            reaction (list[list[int]]) : The reaction to be deleted.
 
-        try:
-            # remove reaction from reaction set
-            idx = self.reactions.index(reaction)
-            self.reactions.pop(idx)
+        Returns:
+            bool : If the reaction was successfully deleted.
+        '''
 
-            return True
-        except:
-            # if we get error in deletion process, handle it here
+        # if reaction is already in reaction set, halt deletion immediately
+        if not reaction in self.reactions:
             print('{} is not in reaction set!'.format(reaction))
             return False
 
-    def isReactionApplicable(self, reaction, configuration):
-        """Returns if a reaction from a CRN object's reaction list can be applied to a configuration of the CRN. Returns False if an error arises.
+        # remove reaction from reaction set
+        idx = self.reactions.index(reaction)
+        self.reactions.pop(idx)
 
-        Keyword arguments:
-        reaction -- the reaction to be tested on appliciability
-        configuration -- the configuration of the CRN
-        """
+        return True
+
+    def isReactionApplicable(self, reaction, configuration):
+        '''
+        Checks if a reaction can be applied to a configuration over a basic CRN instance.
+
+        Parameters:
+            reaction (list[list[int]]) : The reaction to check for application.
+            configuration (list[int]) : The configuration.
+
+        Returns:
+            bool : If the reaction can be applied to the configuration.
+        '''
 
         try:
             for idx, s in enumerate(configuration):
@@ -127,12 +174,16 @@ class ChemicalReactionNetwork():
         return True
 
     def applyReaction(self, reaction, configuration):
-        """Returns the the resulting configuration from applying a reaction from a CRN object's reaction list to a configuration. Returns the given configuration if the reaction cannot be applied.
+        '''
+        Applies a reacton to a configuration over a basic CRN instance.
 
-        Keyword arguments:
-        reaction -- the reaction to be applied
-        configuration -- the configuration of the CRN
-        """
+        Parameters:
+            reaction (list[list[int]]) : The reaction to apply.
+            configuration (list[int]) : The configuration.
+
+        Returns:
+            bool : If the reaction was applied to the configuration.
+        '''
 
         # can we apply reaction in the first place?
         if self.isReactionApplicable(reaction,configuration):
@@ -141,30 +192,42 @@ class ChemicalReactionNetwork():
                 species_change = [p - r for (r,p) in zip(reaction[0],reaction[1])]
                 # apply the change to the configuration
                 new_config = [c + s for (c,s) in zip(configuration, species_change)]
+                return new_config
+            # isReactionApplicable will likely already take care of any issues, but have error-checking here just in case
             except:
                 print('An error arose when applying reaction!')
                 return configuration
-            return new_config
+        # if not, just return the original config here
         else:
             return configuration
 
     def reactionNotation(self, reaction):
-        """Returns a string of a reaction from a CRN object's reaction list depicted under chemical reaction notation. Returns the empty string if an error arises.
+        '''
+        Generates the reaction notation of a reaction.
 
-        Keyword arguments:
-        reaction -- the reaction to be depicted under chemical reaction notation
-        """
-    
-        sets = []
+        Parameters:
+            reaction (list[list[int]]) : The reaction.
+
+        Returns:
+            str : The chemical reaction notation of the reaction.
+        '''
 
         try:
+            sets = []
+
             for i in range(2):
                 first = True
+                # default to '0' in case no reactants/products are used
                 set = '0'
                 for j, s in enumerate(reaction[i]):
                     if s > 0:
+                        # we found a reactant/product, drop the '0'!
                         if set == '0':
                             set = ''
+                        # here, we generate the following symbols:
+                        # 1) the plus sign for all species, except the first one
+                        # 2) the count of the species, except if the count is 1
+                        # 3) the species itself
                         set += '{}{}{}'.format('' if first else ' + ', '' if s == 1 else s, self.species[j])
 
                         if first:
@@ -174,4 +237,5 @@ class ChemicalReactionNetwork():
             string = sets[0] + ' -> ' + sets[1]
             return string
         except:
+            print('An error arose when writing reaction notation!')
             return ''
