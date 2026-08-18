@@ -181,3 +181,35 @@ class InhibitoryChemicalReactionNetwork(ChemicalReactionNetwork):
             return True
 
         return False
+
+    def isReactionApplicable(self, reaction, configuration):
+        '''
+        Checks if a reaction can be applied to a configuration over an inhibitory CRN instance.
+
+        Parameters:
+            reaction (list[list[int]]) : The reaction to check for application.
+            configuration (list[int]) : The configuration.
+
+        Returns:
+            bool : If the reaction can be applied to the configuration.
+        '''
+
+        # first check if all the reactant species are present
+        isApplicable = super().isReactionApplicable(reaction,configuration)
+
+        if isApplicable:
+            try:
+                # now check if inhibitor species are present
+                reaction_tuple = tuple(tuple(r) for r in reaction)
+                inhibitor_species = self.inhibitors[reaction_tuple]
+                for idx, s in enumerate(configuration):
+                    if self.species[idx] in inhibitor_species and s > 0:
+                        return False
+            except:
+                # if we get error in checking applicability, handle it here
+                print('An error arose when checking applicability!')
+                return False
+
+            return True
+
+        return False

@@ -14,6 +14,10 @@ def parameterized_inhibitory_crn():
 def parameterized_many_inhibitory_crn():
     return InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]], {((1,1,0,0),(0,0,1,0)):['d']})
 
+@pytest.fixture
+def parameterized_other_inhibitory_crn():
+    return InhibitoryChemicalReactionNetwork(['a','b','c','d'], [[[1,1,0,0],[0,0,1,0]],[[0,0,2,0],[0,0,0,3]]], {((1,1,0,0),(0,0,1,0)):['d']})
+
 class TestInitialization():
     def test_default_initialization(self, default_inhibitory_crn):
         assert default_inhibitory_crn.getSpecies() == []
@@ -64,7 +68,7 @@ class TestSpeciesDeletion():
         assert parameterized_inhibitory_crn.getReactions() == [[[1,1,0],[0,0,1]]]
         assert parameterized_inhibitory_crn.getInhibitors() == {}
 
-class TestreactionsDeletion():
+class TestReactionDeletion():
     def test_reaction_deletion_removes_inhibitor(self, parameterized_inhibitory_crn):
         wasDeleted = parameterized_inhibitory_crn.deleteReaction([[1,1,0,0],[0,0,1,0]])
 
@@ -72,6 +76,37 @@ class TestreactionsDeletion():
         assert parameterized_inhibitory_crn.getSpecies() == ['a','b','c','d']
         assert parameterized_inhibitory_crn.getReactions() == []
         assert parameterized_inhibitory_crn.getInhibitors() == {}
+
+class TestIsReactionApplicable():
+    def test_applicable_reactions(self, parameterized_inhibitory_crn):
+        isApplicable1 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],[1,1,0,0])
+        isApplicable2 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],[5,6,1,0])
+
+        assert isApplicable1 == True
+        assert isApplicable2 == True
+
+    def test_nonapplicable_reactions(self, parameterized_inhibitory_crn):
+        isApplicable1 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],[0,0,0,0])
+        isApplicable2 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],[100,0,5,0])
+    
+        assert isApplicable1 == False
+        assert isApplicable2 == False
+
+    def test_inhibited_reactions(self, parameterized_inhibitory_crn):
+        isApplicable1 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],[1,1,0,3])
+        isApplicable2 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],[50,10,5,1])
+    
+        assert isApplicable1 == False
+        assert isApplicable2 == False
+
+    def test_invalid_cases(self, parameterized_inhibitory_crn, capsys):
+        isApplicable1 = parameterized_inhibitory_crn.isReactionApplicable([[1,1,0,0],[0,0,1,0]],'config')
+        isApplicable2 = parameterized_inhibitory_crn.isReactionApplicable([[1,'1',0,0],[0,0,1,0]],[1,1,0,0])
+        captured = capsys.readouterr()
+
+        assert captured.out == "An error arose when checking applicability!\nAn error arose when checking applicability!\n"
+        assert isApplicable1 == False
+        assert isApplicable2 == False
 
 if __name__ == "__main__":
     pytest.main()
